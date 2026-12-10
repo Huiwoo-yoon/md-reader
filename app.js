@@ -216,8 +216,9 @@ function matchAt(src, masked, i, want) {
 function balanced(sub) {
   const cnt = re => (sub.match(re) || []).length;
   if (cnt(/\*\*/g) % 2 || cnt(/~~/g) % 2) return false;
-  if (cnt(/(?<!\*)\*(?!\*)/g) % 2) return false;
-  if (cnt(/(?<!!)\[/g) !== cnt(/\]\(/g) + cnt(/\]\[/g)) return false;
+  // lookbehind(?<!)는 iOS 16.4 미만 Safari에서 문법 오류라 쓰지 않는다
+  if ((sub.match(/\*+/g) || []).filter(r => r.length === 1).length % 2) return false;
+  if (cnt(/\[/g) - cnt(/!\[/g) !== cnt(/\]\(/g) + cnt(/\]\[/g)) return false;
   const stack = [];
   for (const m of sub.matchAll(/<(\/?)([a-z]+)[^>]*>/gi)) {
     const name = m[2].toLowerCase();

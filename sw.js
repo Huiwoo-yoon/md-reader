@@ -1,4 +1,4 @@
-const VERSION = 'mdr-v2';
+const VERSION = 'mdr-v3';
 const ASSETS = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'vendor/markdown-it.min.js',
