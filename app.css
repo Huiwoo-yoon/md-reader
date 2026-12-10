@@ -64,6 +64,13 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #content mark, #content u, #content s, #content del { cursor: pointer; }
 #content ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
+html.paged, html.paged body { overflow: hidden; height: 100%; overscroll-behavior: none; }
+#pageno { display: none; }
+#reader.paged #pageno { display: block; position: fixed; left: 0; right: 0; bottom: calc(.6rem + var(--safe-b)); text-align: center; font-size: .78rem; color: var(--muted); z-index: 15; pointer-events: none; font-variant-numeric: tabular-nums; }
+#reader.paged #content { position: fixed; top: calc(1.4rem + var(--safe-t)); bottom: calc(2.4rem + var(--safe-b)); left: 0; right: 0; margin: 0 auto; width: min(100%, calc(var(--w) + 2.6rem)); max-width: none; box-sizing: border-box; padding: 0 1.3rem; overflow: hidden; column-fill: auto; }
+#reader.paged #content > :first-child { margin-top: 0; }
+#reader.paged #content h1, #reader.paged #content h2, #reader.paged #content h3, #reader.paged #content h4 { break-after: avoid; }
+#reader.paged #content img { max-height: var(--ph, 60vh); width: auto; max-width: 100%; object-fit: contain; }
 #progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; z-index: 15; }
 #progress i { display: block; height: 100%; width: 0; background: var(--accent); }
 

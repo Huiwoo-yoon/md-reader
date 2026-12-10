@@ -42,6 +42,7 @@
 
   <article id="content" class="md"></article>
   <div id="progress"><i></i></div>
+  <div id="pageno"></div>
 
   <!-- 서식 도구 (텍스트 선택 시 나타남) -->
   <div id="fmtbar" hidden>
@@ -75,6 +76,9 @@
 
   <aside id="settings" class="sheet bottom" hidden>
     <h2>보기 설정</h2>
+    <div class="row seg" id="set-mode">
+      <button data-v="page">페이지 넘김</button><button data-v="scroll">스크롤</button>
+    </div>
     <div class="row seg" id="set-theme">
       <button data-v="auto">자동</button><button data-v="light">밝게</button><button data-v="sepia">세피아</button><button data-v="dark">어둡게</button>
     </div>

@@ -38,7 +38,7 @@ const DB = {
   del(id) { return this.run('readwrite', s => s.delete(id)); },
 };
 
-const DEF_SETTINGS = { theme: 'auto', font: 'serif', size: 19, lh: 1.85, width: 38 };
+const DEF_SETTINGS = { mode: 'page', theme: 'auto', font: 'serif', size: 19, lh: 1.85, width: 38 };
 const loadSettings = () => {
   try { return { ...DEF_SETTINGS, ...JSON.parse(localStorage.getItem('mdr.settings')) }; }
   catch { return { ...DEF_SETTINGS }; }
@@ -100,10 +100,11 @@ function applySettings() {
   r.style.setProperty('--lh', s.lh);
   r.style.setProperty('--w', s.width + 'rem');
   $('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--bg').trim();
-  for (const [id, key] of [['#set-theme', 'theme'], ['#set-font', 'font']])
+  for (const [id, key] of [['#set-mode', 'mode'], ['#set-theme', 'theme'], ['#set-font', 'font']])
     $$('button', $(id)).forEach(b => b.classList.toggle('on', b.dataset.v === String(s[key])));
   $('#set-size').value = s.size; $('#set-lh').value = s.lh; $('#set-width').value = s.width;
   localStorage.setItem('mdr.settings', JSON.stringify(s));
+  syncMode();
 }
 
 /* ---------------------------------------------------------------------
@@ -151,7 +152,7 @@ function buildToc() {
   hs.forEach(h => {
     const li = document.createElement('li'); li.className = 'l' + h.tagName[1];
     const b = Object.assign(document.createElement('button'), { textContent: h.textContent });
-    b.onclick = () => { closeSheets(); h.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    b.onclick = () => { closeSheets(); if (isPaged()) goPage(pageOf(h)); else h.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     li.append(b); list.append(li);
   });
 }
@@ -423,8 +424,7 @@ function formatSelection(style) {
   if (src !== S.src) {
     pushHistory(); S.src = src; onEdited();
   }
-  const y = scrollY;
-  render(); scrollTo(0, y);
+  withPos(render);
   getSelection().removeAllRanges();
   if (failed) toast(`${failed}곳은 적용하지 못했어요`);
   else if (src !== S.history[S.history.length - 1]) toast('서식을 적용했어요', { label: '되돌리기', fn: undo }, 3500);
@@ -433,7 +433,7 @@ function formatSelection(style) {
 function undo() {
   if (!S.history.length) { toast('되돌릴 내용이 없어요'); return; }
   S.src = S.history.pop(); onEdited();
-  const y = scrollY; render(); scrollTo(0, y);
+  withPos(render);
 }
 
 function onEdited() {
@@ -454,7 +454,7 @@ $('#content').addEventListener('click', e => {
     return;
   }
   if (e.target.closest('a')) return;
-  $('#topbar').classList.toggle('away');
+  tapZone(e);
 });
 
 /* ---------------------------------------------------------------------
@@ -534,7 +534,13 @@ async function openDoc(doc) {
   $('#topbar').classList.remove('away');
   updateDirtyUI(); render();
   history.pushState({ reader: 1 }, '', '#reader');
-  requestAnimationFrame(() => scrollTo(0, (doc.progress || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight)));
+  scrollTo(0, 0);
+  syncMode();
+  if (isPaged()) {
+    setTimeout(() => { if (S.doc === doc) $('#topbar').classList.add('away'); }, 2200);
+    if (!localStorage.getItem('mdr.hint')) { localStorage.setItem('mdr.hint', '1'); toast('화면 오른쪽·왼쪽을 누르거나 밀어서 페이지를 넘겨요. 가운데를 누르면 메뉴가 나와요.', null, 5000); }
+  }
+  if (!isPaged()) requestAnimationFrame(() => scrollTo(0, (doc.progress || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight)));
 }
 
 async function closeReader() {
@@ -543,6 +549,7 @@ async function closeReader() {
   closeSheets();
   S.doc = null; S.pending = [];
   $('#reader').hidden = true; $('#library').hidden = false;
+  syncMode();
   scrollTo(0, 0);
   await refreshLibrary();
 }
@@ -569,16 +576,20 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
  * 읽기 진행률 / 상단 바 자동 숨김
  * ------------------------------------------------------------------- */
 let lastY = 0, progTimer;
+function curProgress() {
+  if (isPaged()) return S.pages > 1 ? S.page / (S.pages - 1) : 0;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  return max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+}
 function saveProgress(now) {
   if (!S.doc) return;
-  const max = document.documentElement.scrollHeight - innerHeight;
-  S.doc.progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+  S.doc.progress = curProgress();
   clearTimeout(progTimer);
   const w = () => S.doc && DB.put(S.doc).catch(() => {});
   if (now) w(); else progTimer = setTimeout(w, 900);
 }
 addEventListener('scroll', () => {
-  if (!S.doc) return;
+  if (!S.doc || isPaged()) return;
   const max = document.documentElement.scrollHeight - innerHeight;
   $('#progress i').style.width = (max > 0 ? Math.min(100, scrollY / max * 100) : 0) + '%';
   const y = scrollY;
@@ -587,6 +598,111 @@ addEventListener('scroll', () => {
   lastY = y;
   saveProgress(false);
 }, { passive: true });
+
+/* ---------------------------------------------------------------------
+ * 페이지 넘김 모드: 본문을 화면 크기의 가로 단(column)으로 나누고 한 단씩 보여준다
+ * ------------------------------------------------------------------- */
+S.page = 0; S.pages = 1; S.pw = 1;
+const isPaged = () => S.settings.mode === 'page';
+const overlayOpen = () => !$('#modal').hidden || !$('#scrim').hidden;
+
+function withPos(fn) {   // 다시 그린 뒤에도 보던 위치 유지
+  if (S.doc && isPaged()) { const p = S.page; fn(); layoutPaged(p); }
+  else { const y = scrollY; fn(); scrollTo(0, y); }
+}
+
+function syncMode() {
+  const on = !!S.doc && isPaged();
+  document.documentElement.classList.toggle('paged', on);
+  $('#reader').classList.toggle('paged', on);
+  const c = $('#content');
+  if (on) { layoutPaged(); return; }
+  c.style.width = c.style.columnWidth = c.style.columnGap = '';
+  c.scrollLeft = 0;
+  if (S.doc) requestAnimationFrame(() => scrollTo(0, (S.doc.progress || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight)));
+}
+
+function layoutPaged(page) {
+  const c = $('#content');
+  c.style.width = c.style.columnWidth = c.style.columnGap = '';
+  const W = Math.floor(c.getBoundingClientRect().width);
+  if (W < 50) return;                                  // 아직 화면에 없음
+  const cs = getComputedStyle(c), pad = parseFloat(cs.paddingLeft) || 0;
+  c.style.width = W + 'px';
+  c.style.columnWidth = (W - 2 * pad) + 'px';
+  c.style.columnGap = (2 * pad) + 'px';
+  c.style.setProperty('--ph', Math.max(100, c.clientHeight) + 'px');
+  S.pw = W;
+  S.pages = Math.max(1, Math.ceil((c.scrollWidth - 2) / W));
+  const p = page != null ? page : Math.round((S.doc.progress || 0) * (S.pages - 1));
+  S.page = -1;                                         // 강제로 갱신
+  goPage(p, true);
+}
+
+function goPage(n, quiet) {
+  n = Math.max(0, Math.min(S.pages - 1, n));
+  const c = $('#content');
+  if (n !== S.page && !quiet) { getSelection().removeAllRanges(); hideBar(true); $('#topbar').classList.add('away'); }
+  S.page = n;
+  c.scrollLeft = n * S.pw;
+  $('#pageno').textContent = `${n + 1} / ${S.pages}`;
+  $('#progress i').style.width = (S.pages > 1 ? n / (S.pages - 1) * 100 : 100) + '%';
+  if (!quiet) saveProgress(false);
+}
+
+function pageOf(el) {
+  const c = $('#content');
+  return Math.floor((el.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft) / S.pw);
+}
+
+// 화면 왼쪽 30% = 이전, 오른쪽 30% = 다음, 가운데 = 메뉴 표시/숨김
+function tapZone(e) {
+  if (isPaged()) {
+    const f = e.clientX / innerWidth;
+    if (f < 0.3) return goPage(S.page - 1);
+    if (f > 0.7) return goPage(S.page + 1);
+  }
+  $('#topbar').classList.toggle('away');
+}
+document.addEventListener('click', e => {      // 데스크톱처럼 본문 바깥 여백을 눌렀을 때
+  if (S.doc && isPaged() && (e.target === document.body || e.target === document.documentElement)) tapZone(e);
+});
+
+let swipe = null;
+$('#content').addEventListener('touchstart', e => {
+  swipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+$('#content').addEventListener('touchend', e => {
+  const s = swipe; swipe = null;
+  if (!s || !isPaged() || !getSelection().isCollapsed) return;
+  const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) goPage(S.page + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+addEventListener('keydown', e => {
+  if (!S.doc || !isPaged() || overlayOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) goPage(S.page + 1);
+  else if (k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey)) goPage(S.page - 1);
+  else return;
+  e.preventDefault();
+});
+
+let wheelLock = 0;
+addEventListener('wheel', e => {                // 마우스 휠·트랙패드: 한 번에 한 페이지
+  if (!S.doc || !isPaged() || overlayOpen()) return;
+  e.preventDefault();
+  const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  const now = Date.now(), locked = now < wheelLock;
+  wheelLock = now + 160;
+  if (!locked && Math.abs(d) >= 4) goPage(S.page + (d > 0 ? 1 : -1));
+}, { passive: false });
+
+let relayoutTimer;
+const relayout = () => { clearTimeout(relayoutTimer); relayoutTimer = setTimeout(() => { if (S.doc && isPaged()) layoutPaged(); }, 120); };
+addEventListener('resize', relayout);
+$('#content').addEventListener('load', relayout, true);   // 이미지가 늦게 로드될 때
+document.fonts && document.fonts.ready.then(relayout);
 
 /* ---------------------------------------------------------------------
  * 시트(목차/설정/메뉴)
@@ -601,7 +717,7 @@ $('#btn-save').onclick = () => { if (!isDirty()) toast('저장할 변경 내용�
 $('#m-undo').onclick = () => { closeSheets(); undo(); };
 $('#m-export').onclick = () => { closeSheets(); exportFile(); };
 
-for (const [id, key] of [['#set-theme', 'theme'], ['#set-font', 'font']])
+for (const [id, key] of [['#set-mode', 'mode'], ['#set-theme', 'theme'], ['#set-font', 'font']])
   $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.settings[key] = b.dataset.v; applySettings(); } });
 for (const [id, key] of [['#set-size', 'size'], ['#set-lh', 'lh'], ['#set-width', 'width']])
   $(id).addEventListener('input', e => { S.settings[key] = +e.target.value; applySettings(); });
