@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MD 리더</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MD 리더">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- 서재 -->
+<section id="library">
+  <header class="lib-head">
+    <h1>MD 리더</h1>
+    <button id="btn-open" class="primary">파일 열기</button>
+  </header>
+  <p class="hint">폰·패드·컴퓨터의 마크다운(.md) 파일을 열어서 읽고, 밑줄·형광펜 같은 서식을 남길 수 있어요.</p>
+  <ul id="doc-list"></ul>
+  <div id="drop-hint" hidden>여기에 파일을 놓으세요</div>
+  <input id="file-input" type="file" multiple hidden>
+</section>
+
+<!-- 리더 -->
+<section id="reader" hidden>
+  <header id="topbar">
+    <button id="btn-back" aria-label="서재로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="doc-title"></div>
+    <button id="btn-toc" aria-label="목차"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button id="btn-aa" aria-label="보기 설정"><span class="aa">Aa</span></button>
+    <button id="btn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><i class="dot" hidden></i></button>
+    <button id="btn-more" aria-label="더보기"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button>
+  </header>
+
+  <article id="content" class="md"></article>
+  <div id="progress"><i></i></div>
+
+  <!-- 서식 도구 (텍스트 선택 시 나타남) -->
+  <div id="fmtbar" hidden>
+    <div class="colors">
+      <button data-f="hl:yellow" style="--c:#fff176" aria-label="노란 형광펜"></button>
+      <button data-f="hl:orange" style="--c:#ffb74d" aria-label="주황 형광펜"></button>
+      <button data-f="hl:green"  style="--c:#aed581" aria-label="초록 형광펜"></button>
+      <button data-f="hl:blue"   style="--c:#81d4fa" aria-label="파랑 형광펜"></button>
+      <button data-f="hl:pink"   style="--c:#f8bbd0" aria-label="분홍 형광펜"></button>
+    </div>
+    <i class="sep"></i>
+    <button data-f="underline" aria-label="밑줄"><u>U</u></button>
+    <button data-f="strike" aria-label="취소선"><s>S</s></button>
+    <button data-f="bold" aria-label="굵게"><b>B</b></button>
+    <button data-f="italic" aria-label="기울임"><i>I</i></button>
+    <i class="sep"></i>
+    <button data-f="clear" class="clear" aria-label="서식 지우기">지우기</button>
+  </div>
+
+  <div id="menu" hidden>
+    <button id="m-undo">되돌리기</button>
+    <button id="m-export">파일로 내보내기</button>
+  </div>
+
+  <div id="scrim" hidden></div>
+
+  <aside id="toc" class="sheet side" hidden>
+    <h2>목차</h2>
+    <ol id="toc-list"></ol>
+  </aside>
+
+  <aside id="settings" class="sheet bottom" hidden>
+    <h2>보기 설정</h2>
+    <div class="row seg" id="set-theme">
+      <button data-v="auto">자동</button><button data-v="light">밝게</button><button data-v="sepia">세피아</button><button data-v="dark">어둡게</button>
+    </div>
+    <div class="row seg" id="set-font">
+      <button data-v="serif">명조</button><button data-v="sans">고딕</button>
+    </div>
+    <label class="row"><span>글자 크기</span><input id="set-size" type="range" min="14" max="30" step="1"></label>
+    <label class="row"><span>줄 간격</span><input id="set-lh" type="range" min="1.4" max="2.4" step="0.05"></label>
+    <label class="row"><span>본문 너비</span><input id="set-width" type="range" min="28" max="56" step="1"></label>
+  </aside>
+</section>
+
+<div id="toast" hidden></div>
+<div id="modal" hidden></div>
+
+<script src="vendor/markdown-it.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
