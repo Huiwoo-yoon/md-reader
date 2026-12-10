@@ -50,7 +50,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #content p { margin: 0 0 1em; }
 #content a { color: var(--accent); }
 #content img { max-width: 100%; height: auto; border-radius: 6px; }
-#content blockquote { margin: 1.2em 0; padding: .1em 1.1em; border-left: 3px solid var(--accent); color: var(--muted); }
+#content blockquote { margin: 1.2em 0; padding: .1em .7em; border-left: 3px solid var(--accent); color: var(--muted); }
 #content code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; background: var(--code-bg); padding: .12em .35em; border-radius: 5px; word-break: break-all; }
 #content pre { background: var(--code-bg); padding: 1em; border-radius: 10px; overflow-x: auto; line-height: 1.55; word-break: normal; }
 #content pre code { background: none; padding: 0; word-break: normal; }
@@ -59,6 +59,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #content th, #content td { border: 1px solid var(--border); padding: .45em .8em; }
 #content th { background: var(--surface); }
 #content li { margin: .2em 0; }
+#content ul, #content ol { padding-left: 0; margin: 0 0 1em; list-style-position: inside; }
+#content li > ul, #content li > ol { margin: .2em 0 0; }
 #content mark { color: #111; border-radius: .2em; padding: .05em .12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 #content u { text-decoration-thickness: 2px; text-underline-offset: .2em; }
 #content mark, #content u, #content s, #content del { cursor: pointer; }

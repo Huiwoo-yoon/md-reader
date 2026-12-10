@@ -111,6 +111,7 @@ function applySettings() {
  * 마크다운 렌더링 (+ 소스 줄 번호 기록, 안전하게 정리)
  * ------------------------------------------------------------------- */
 const md = window.markdownit({ html: true, linkify: true, typographer: false, breaks: false });
+md.disable('code');   // 공백 4칸 들여쓰기를 코드 블록으로 보지 않는다 (모바일에서 들여쓰기 없이 읽기)
 md.core.ruler.push('srcmap', state => {
   for (const t of state.tokens)
     if (t.map && ['paragraph_open', 'heading_open', 'list_item_open', 'table_open'].includes(t.type)) {
