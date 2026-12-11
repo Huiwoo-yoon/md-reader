@@ -2,7 +2,8 @@
   --bg: #ffffff; --fg: #1f2328; --muted: #6b7280; --surface: #f3f4f1; --border: #e4e5e0;
   --accent: #2f6fb0; --accent-fg: #fff; --danger: #c0392b; --code-bg: #f1f2ef;
   --fs: 19px; --lh: 1.85; --w: 38rem;
-  --serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Apple SD Gothic Neo", "Batang", Georgia, serif;
+  --serif: "AppleMyungjo", "Apple SD Gothic Neo", "Batang", Georgia, serif;   /* 바탕: 기기 기본 서체 */
+  --myeongjo: "Bon Myeongjo", "AppleMyungjo", "Batang", Georgia, serif;       /* 명조: 앱에 포함된 본명조 */
   --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   --font: var(--serif);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
@@ -10,6 +11,7 @@
 [data-theme="sepia"] { --bg: #f4ecd8; --fg: #433422; --muted: #8a7a62; --surface: #ebe0c6; --border: #dccfb0; --accent: #8a5a2b; --code-bg: #ebe0c6; }
 [data-theme="dark"]  { --bg: #15171b; --fg: #d6d9de; --muted: #8b919c; --surface: #1f2228; --border: #2c3038; --accent: #6aa6e6; --accent-fg: #0b1522; --code-bg: #1f2228; }
 [data-font="sans"] { --font: var(--sans); }
+[data-font="myeongjo"] { --font: var(--myeongjo); }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); color: var(--fg); -webkit-text-size-adjust: 100%; }

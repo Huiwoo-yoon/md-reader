@@ -703,7 +703,7 @@ let relayoutTimer;
 const relayout = () => { clearTimeout(relayoutTimer); relayoutTimer = setTimeout(() => { if (S.doc && isPaged()) layoutPaged(); }, 120); };
 addEventListener('resize', relayout);
 $('#content').addEventListener('load', relayout, true);   // 이미지가 늦게 로드될 때
-document.fonts && document.fonts.ready.then(relayout);
+if (document.fonts) { document.fonts.ready.then(relayout); document.fonts.addEventListener('loadingdone', relayout); }
 
 /* ---------------------------------------------------------------------
  * 시트(목차/설정/메뉴)

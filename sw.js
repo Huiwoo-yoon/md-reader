@@ -1,6 +1,6 @@
-const VERSION = 'mdr-v5';
+const VERSION = 'mdr-v6';
 const ASSETS = [
-  './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
+  './', 'index.html', 'app.css', 'fonts.css', 'app.js', 'manifest.webmanifest',
   'vendor/markdown-it.min.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
