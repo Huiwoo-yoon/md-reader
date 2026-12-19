@@ -391,7 +391,27 @@ function describeRange(range) {
  * 서식 바 / 선택 처리
  * ------------------------------------------------------------------- */
 let hideTimer, holdUntil = 0;
-function showBar() { clearTimeout(hideTimer); $('#fmtbar').hidden = false; }
+function showBar() { clearTimeout(hideTimer); $('#fmtbar').hidden = false; placeBar(); }
+
+// 서식 바를 선택 영역 근처에 띄운다. 시스템 팝업(복사하기·찾아보기…)이 선택 바로 위나 아래에 뜨므로
+// 그만큼(GAP) 떨어뜨려서, 어느 쪽에 뜨든 겹치지 않게 한다. 공간이 더 넓은 쪽(기본 아래)에 둔다.
+function placeBar() {
+  const bar = $('#fmtbar'), sel = getSelection();
+  if (bar.hidden || !sel.rangeCount || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  if (!r.width && !r.height) return;
+  const GAP = 64, M = 10, bw = bar.offsetWidth, bh = bar.offsetHeight;
+  const topLimit = 56, botLimit = innerHeight - 24;            // 상단 바·홈 인디케이터 영역은 피한다
+  const below = r.bottom + GAP, above = r.top - GAP - bh;
+  const roomBelow = botLimit - below - bh, roomAbove = above - topLimit;
+  let y = (roomBelow >= 0 || roomBelow >= roomAbove) ? below : above;
+  y = Math.max(topLimit, Math.min(y, botLimit - bh));
+  const cx = r.left + r.width / 2;
+  const x = Math.max(M, Math.min(cx - bw / 2, innerWidth - bw - M));
+  Object.assign(bar.style, { left: x + 'px', top: y + 'px', bottom: 'auto', transform: 'none' });
+}
+addEventListener('scroll', () => requestAnimationFrame(placeBar), { passive: true });
+addEventListener('resize', () => requestAnimationFrame(placeBar));
 function hideBar(force) {
   clearTimeout(hideTimer);
   if (!force && Date.now() < holdUntil) return;
